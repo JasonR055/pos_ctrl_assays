@@ -29,17 +29,33 @@ naming <- naming[!is.na(naming$publication_name), ]
 naming$name = sub("_[FR]", "", naming$name)
 
 
-primer_order <- c("ACTB_C11", "ACTB_D13", "ACTB_P15", "ACTB_P23b",
-                  "COL2A1_V26", "ZGPAT_L26", "cfUQ02_J22", "cfUQ11_J22")
+#primer_order <- c("ACTB_C11", "ACTB_D13", "ACTB_P15", "ACTB_P23b",
+#                  "COL2A1_V26", "ZGPAT_L26",
+#                  "cfUQ02_J22", "cfUQ11_J22")
 
-renaming <- c("COL2A1_CSIRO"="COL2A1_V26",
-              "ACTB_CG-Epigen-Oslo"="ACTB_P15",
-              "ACTB_CG-Epigen-Epigen"="ACTB_D13",
-              "ACTB_Oslo"="ACTB_C11",
-              "ACTB_Petit2"="ACTB_P23b",
-              "ZGPAT_CS"="ZGPAT_L26",
-              "cfQU02"="cfUQ02_J22",
-              "cfQU11"="cfUQ11_J22")
+primer_order <- c("ACTB-C", "ACTB-D", "ACTB-P1", "ACTB-P3",
+                  "COL2A1-V", "ZGPAT",
+                  "cfUQ02-CFF", "cfUQ11-CFF")
+
+
+#renaming <- c("COL2A1_CSIRO"="COL2A1_V26",
+#              "ACTB_CG-Epigen-Oslo"="ACTB_P15",
+#              "ACTB_CG-Epigen-Epigen"="ACTB_D13",
+#              "ACTB_Oslo"="ACTB_C11",
+#              "ACTB_Petit2"="ACTB_P23b",
+#              "ZGPAT_CS"="ZGPAT_L26",
+#              "cfQU02"="cfUQ02_J22",
+#              "cfQU11"="cfUQ11_J22")
+
+renaming <- c("COL2A1_CSIRO"="COL2A1-V",
+              "ACTB_CG-Epigen-Oslo"="ACTB-P1",
+              "ACTB_CG-Epigen-Epigen"="ACTB-D",
+              "ACTB_Oslo"="ACTB-C",
+              "ACTB_Petit2"="ACTB-P3",
+              "ZGPAT_CS"="ZGPAT",
+              "cfQU02"="cfUQ02-CFF",
+              "cfQU11"="cfUQ11-CFF")
+
 
 data1$old_name = data1$PrimerPair
 data1$PrimerPair = as.character(renaming[data1$PrimerPair])
@@ -90,14 +106,14 @@ curve_stats = function(curve_data) {
   
   curve_stats = data.frame(PrimerPair = levels(curve_data$PrimerPair),
                            plate = curve_data$plate[1],
-                           mean_cq_50ng = round(tapply(curve_data$Cq[curve_data$Dilution_concentration == 50], curve_data$PrimerPair[curve_data$Dilution_concentration == 50], mean), 2),
+                           mean_cq_50ng = round(tapply(curve_data$Cq[curve_data$Dilution_concentration == 50], curve_data$PrimerPair[curve_data$Dilution_concentration == 50], mean), 1),
                            cov_cq_50ng = round(tapply(curve_data$Cq[curve_data$Dilution_concentration == 50], curve_data$PrimerPair[curve_data$Dilution_concentration == 50], cov), 1),
                            slope = round(sapply(primers_models, function(x) coef(x)["log10(Dilution_concentration)"]), 3),
                            intercept = round(sapply(primers_models, function(x) coef(x)["(Intercept)"]), 3),
                            r_sq = round(sapply(primers_models, function(x) summary(x)$r.squared), 3),
                            rmse = round(sapply(primers_models, function(x) sqrt(mean(x$residuals^2))), 3)
   )
-  curve_stats$efficiency = round((10^(-1/curve_stats$slope) - 1) * 100, 2)
+  curve_stats$efficiency = round((10^(-1/curve_stats$slope) - 1) * 100, 1)
   curve_stats
 }
 
@@ -140,15 +156,15 @@ melt1$plate = "KC"
 melt2$plate = "AA"
 
 selections <- list(
-  COL2A1_V26 = c(paste0("A", 1:24), paste0("B", 1:8)),
-  ACTB_P15 = c(paste0("C", 1:24), paste0("D", 1:8)),
-  ACTB_D13 = c(paste0("E", 1:24), paste0("F", 1:8)),
-  ACTB_C11 = c(paste0("G", 1:24), paste0("H", 1:8)),
+  `COL2A1-V` = c(paste0("A", 1:24), paste0("B", 1:8)),
+  `ACTB-P1` = c(paste0("C", 1:24), paste0("D", 1:8)),
+  `ACTB-D` = c(paste0("E", 1:24), paste0("F", 1:8)),
+  `ACTB-C` = c(paste0("G", 1:24), paste0("H", 1:8)),
   
-  ACTB_P23b = c(paste0("I", 1:24), paste0("J", 1:8)),
-  ZGPAT_L26 = c(paste0("K", 1:24), paste0("L", 1:8)),
-  cfUQ02_J22 = c(paste0("M", 1:24), paste0("N", 1:8)),
-  cfUQ11_J22 = c(paste0("O", 1:24), paste0("P", 1:8))
+  `ACTB-P3` = c(paste0("I", 1:24), paste0("J", 1:8)),
+  `ZGPAT` = c(paste0("K", 1:24), paste0("L", 1:8)),
+  `cfUQ02-CFF` = c(paste0("M", 1:24), paste0("N", 1:8)),
+  `cfUQ11-CFF` = c(paste0("O", 1:24), paste0("P", 1:8))
 )
 
 #selections = selections[primer_order]
