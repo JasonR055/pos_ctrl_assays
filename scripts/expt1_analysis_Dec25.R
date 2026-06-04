@@ -80,7 +80,8 @@ data2$plate = "AA"
 
 pcr_data = rbind(data1, data2)
 pcr_data$PrimerPair <- factor(pcr_data$PrimerPair, levels = primer_order, ordered=TRUE)
-pcr_data$Control <-  pcr_data$Template %in% c("Unconverted RB (10ng)", "Unconverted RB (100ng)", "NTC")
+pcr_data$Class <- factor(pcr_data$Template %in% c("Unconverted RB (10ng)", "Unconverted RB (100ng)", "NTC"))
+levels(pcr_data$Class) = c("Converted", "Control")
 
 pcr_data$old_Template <- pcr_data$Template
 pcr_data$Template <- as.character(templates[pcr_data$Template])
@@ -104,7 +105,7 @@ pcr_data$Cq <- ifelse(
 
 # Plot scatter graphs 
 
-p1 <- ggplot(pcr_data, aes(x = PrimerPair, y = Cq, colour = Template, shape=Control)) +
+p1 <- ggplot(pcr_data, aes(x = PrimerPair, y = Cq, colour = Template, shape=Class)) +
   annotate("rect", xmin = 0.5, xmax = 12.5, ymin = 50, ymax = 53, alpha = 0.2, fill = "gray80", color = "grey20") +
   geom_jitter(width = 0.2, show.legend = TRUE) +
   scale_y_continuous(breaks = seq(0, max(pcr_data$Cq, na.rm = TRUE) + 10, by = 5)) +
@@ -147,25 +148,26 @@ cq_stats = lapply(levels(pcr_data$Template)[1:7], function(x) {
   sd = round(tapply(pcr_data$Cq[pcr_data$Template == x], pcr_data$PrimerPair[pcr_data$Template == x], sd, na.rm=TRUE), 1)
   df = data.frame(means = paste0(means, " (", sd, ")"),
                   row.names = names(means))
-  #colnames(df) = paste(x, "mean")
-  colnames(df) = x
+  colnames(df) = paste(x, "mean")
+  #colnames(df) = x
   df
 })
 
 
-cq_stats_original = lapply(levels(pcr_data$Template)[1:7], function(x) {
+cq_stats_original = lapply(levels(pcr_data_original$Template)[1:7], function(x) {
   
     means = round(tapply(pcr_data_original$Cq[pcr_data_original$Template == x], pcr_data_original$PrimerPair[pcr_data_original$Template == x], mean, na.rm=TRUE), 1)
-    covs = round(tapply(pcr_data_original$Cq[pcr_data_original$Template == x], pcr_data_original$PrimerPair[pcr_data_original$Template == x], cov), 1)
-    df = data.frame(means = paste0(means, " (", covs, ")"),
+    #covs = round(tapply(pcr_data_original$Cq[pcr_data_original$Template == x], pcr_data_original$PrimerPair[pcr_data_original$Template == x], cov), 1)
+    sd = round(tapply(pcr_data_original$Cq[pcr_data_original$Template == x], pcr_data_original$PrimerPair[pcr_data_original$Template == x], sd, na.rm=TRUE), 1)
+    df = data.frame(means = paste0(means, " (", sd, ")"),
                     row.names = names(means))
     colnames(df) = paste(x, "mean")
     df
 })
 
-cq_table_original = do.call("cbind", cq_stats_original)
-
-cq_table = do.call("cbind", cq_stats)
+#cq_table_original = do.call("cbind", cq_stats_original)
+#cq_table = do.call("cbind", cq_stats)
+cq_table = do.call("cbind", cq_stats_original)
 cq_table = cbind("Amplicon"=rownames(cq_table), cq_table)
 
 #cff = c("C-LESS-C1_W08", "cfUQ02_J22", "cfUQ11_J22")
@@ -325,24 +327,24 @@ ggsave(filename = file.path(path_results, "Figure 3 Supplementary.pdf"),
        plot=final_plot, dpi=600, width=176, height=235, units="mm")
 
 
-
 melt_peak_plots_sml <- list()
 templates_sml = templates[c("Bis Fully-meth", "Bis Roche Blood", "Unconverted RB (100ng)", "NTC")]
 # Loop over selections and generate plots
-for (selection_name in names(selections)) {
+# Cut down to four amplicons
+these_four = c("ACTB-C", "ACTB-P3", "ZGPAT", "cfUQ11-CFF")
+
+for (selection_name in these_four) {
   melt_peak_plots_sml[[selection_name]] <- plot_melt_curves(selection_name, these = templates_sml)
 }
 
 
-
-
 # Combine all melt peak plots into a single figure for plate
 final_sml_plot <- wrap_plots(melt_peak_plots_sml) + 
-  plot_layout(ncol = 3, guides = 'collect') & 
+  plot_layout(ncol = 2, guides = 'collect') & 
   theme(legend.position = 'bottom')
 
 ggsave(filename = file.path(path_results, "Figure 3.pdf"),
-       plot=final_sml_plot, dpi=600, width=176, height=176, units="mm")
+       plot=final_sml_plot, dpi=600, width=176, height=100, units="mm")
 
 
 ################################ Amp curve ####################################
@@ -397,16 +399,18 @@ amp_file2$plate = "AA"
 
 amp_file = rbind(amp_file1, amp_file2)
 
-amp_file$strip = paste0(amp_file$PrimerPair, " P", as.integer(factor(amp_file$plate, levels=c("KC", "AA"), ordered=TRUE)))
-amp_file$strip = factor(amp_file$strip, levels = paste0(rep(primer_order, each=2), c(" P1", " P2")), ordered=TRUE)
+amp_file$strip = paste0(amp_file$PrimerPair, " plate", as.integer(factor(amp_file$plate, levels=c("KC", "AA"), ordered=TRUE)))
+amp_file$strip = factor(amp_file$strip, levels = paste0(rep(primer_order, each=2), c(" plate1", " plate2")), ordered=TRUE)
 
 amp_file$Template = factor(amp_file$Template, levels=names(custom_colours), ordered = TRUE)
-amp_file$Unconverted = factor(amp_file$Template %in% c("Blood 10", "Blood 100"))
+amp_file$Bisulphite = factor(amp_file$Template %in% c("Blood 10", "Blood 100"))
+levels(amp_file$Bisulphite) = c("Converted", "Unconverted")
+
 #amp_file$lty = c("longdash", "solid")[factor(amp_file$Template %in% c("Blood 10", "Blood 100"))]
 
 # Plot both amp curves
 
-p3 <- ggplot(amp_file, aes(x = Cycle, y = RFU, group = Well, color = Template, linetype = Unconverted)) +
+p3 <- ggplot(amp_file, aes(x = Cycle, y = RFU, group = Well, color = Template, linetype = Bisulphite)) +
   geom_line(linewidth=0.5) +
   scale_color_manual(values = scales::alpha(custom_colours, 0.5)) +
   labs(x = "Cycles", y = "RFU (10³)") +
@@ -427,8 +431,11 @@ ggsave(filename = file.path(path_results, "Figure 1_Supplementary.pdf"),
        plot=p3, dpi=600, width=176, height=264, units="mm")
 
 
+these_four = c("ACTB-C", "ACTB-P3", "ZGPAT", "cfUQ11-CFF")
 
-p4 <- ggplot(amp_file, aes(x = Cycle, y = RFU, group = Well_by_plate, color = Template, linetype = Unconverted)) +
+amp_four = amp_file[amp_file$PrimerPair %in% these_four, ]
+
+p4 <- ggplot(amp_four, aes(x = Cycle, y = RFU, group = Well_by_plate, color = Template, linetype = Bisulphite)) +
   geom_line(linewidth=0.5) +
   scale_color_manual(values = scales::alpha(custom_colours, 0.5)) +
   labs(x = "Cycles", y = "RFU (10³)") +
@@ -446,5 +453,5 @@ p4 <- ggplot(amp_file, aes(x = Cycle, y = RFU, group = Well_by_plate, color = Te
 p4
 
 ggsave(filename = file.path(path_results, "Figure 1.pdf"),
-       plot=p4, dpi=600, width=176, height=176, units="mm")
+       plot=p4, dpi=600, width=176, height=88, units="mm")
 
